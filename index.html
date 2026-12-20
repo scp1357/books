@@ -109,6 +109,8 @@ input[type=text]{width:100%;height:54px;border:1px solid #9aa8a1;border-radius:1
 .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 12px}
 .card h3{margin:0;font-size:18px}.card p{margin:2px 0 0;font-size:15px;color:var(--soft)}
 .card ul{list-style:none;margin:10px 0 0;padding:0}.card li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}.card li b{flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.two button{font-size:16px}.two .go{background:var(--green);color:#fff;border:0;font-weight:700}.two .no{background:#a5230b;color:#fff;border:0;font-weight:700}
+.card .ask{margin-top:12px;color:var(--ink);font-size:17px;font-weight:700}.card .bad{color:#a5230b}.card .step{width:150px;flex:none}.card li{align-items:center}
 dialog{border:0;color:var(--ink)}dialog::backdrop{background:#0c1a14cc}
 #mine{width:min(100vw - 24px,520px);max-height:88vh;border-radius:18px;padding:22px 20px;background:#fff}
 #mine h2{margin:0 0 14px}#mine form{border-top:1px solid var(--line);margin-top:18px;padding-top:16px;display:grid;gap:8px}
@@ -130,7 +132,7 @@ dialog{border:0;color:var(--ink)}dialog::backdrop{background:#0c1a14cc}
   <h2><label for="name">신청하시는 분 이름</label></h2>
   <input type="text" id="name" autocomplete="name" maxlength="40">
 
-  <h2 id="kidsT">자녀 분류<small>모두 골라 주세요</small></h2>
+  <h2 id="kidsT">자녀 소속 부서<small>모두 골라 주세요</small></h2>
   <div id="kids" role="group" aria-labelledby="kidsT"></div>
   <input type="text" id="etc" aria-label="기타 내용" placeholder="기타 내용을 적어 주세요" maxlength="60" hidden>
 
@@ -224,18 +226,50 @@ const KEY=live?'bookOrders':'bookOrdersDemo';let saved=[];
 try{saved=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
 const el=(t,x,c)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(c)n.className=c;return n};
-function card(o,showCode){
-  const c=el('div',null,'card'),u=el('ul');
-  c.append(el('h3',o.name+' 님'),el('p',[o.kids.join(', '),showCode&&`신청번호 ${o.code}`,o.at].filter(Boolean).join(' · ')));
-  if(o.gone)c.append(el('p','명단에서 찾을 수 없습니다. 담당자에게 문의해 주세요.'));
-  o.qty.forEach((q,i)=>{if(q){const l=el('li');l.append(el('span',BOOKS[i][0]),el('b',q+'권'));u.append(l)}});c.append(u);return c;
+let shut=false,edit=null; // edit: {code, qty, mode:'qty'|'ask', busy, err}
+function btn(t,act,c,code){const b=el('button',t,c);b.type='button';b.dataset.act=act;b.dataset.code=code;return b}
+function card(o,mine){
+  const c=el('div',null,'card'),u=el('ul'),e=mine&&edit&&edit.code===o.code?edit:null,none=!o.qty.some(Boolean);
+  c.append(el('h3',o.name+' 님'),el('p',[o.kids.join(', '),mine&&`신청번호 ${o.code}`,o.at].filter(Boolean).join(' · ')));
+  if(o.gone){c.append(el('p','명단에서 찾을 수 없습니다. 담당자에게 문의해 주세요.'));return c}
+  if(e&&e.mode==='qty')e.qty.forEach((q,i)=>{
+    const l=el('li'),s=el('div',null,'step'+(q?' on':'')),m=btn('−','dec','',o.code),p=btn('+','inc','',o.code);
+    m.dataset.i=p.dataset.i=i;m.disabled=!q;m.setAttribute('aria-label',BOOKS[i][0]+' 한 권 빼기');p.setAttribute('aria-label',BOOKS[i][0]+' 한 권 더하기');
+    s.append(m,el('span',q+'권'),p);l.append(el('span',BOOKS[i][0]),s);u.append(l)});
+  else o.qty.forEach((q,i)=>{if(q){const l=el('li');l.append(el('span',BOOKS[i][0]),el('b',q+'권'));u.append(l)}});
+  if(none&&!e)c.append(el('p','취소한 신청입니다.','ask'));
+  c.append(u);
+  if(!mine||shut)return c;
+  const w=el('div',null,'two');
+  if(!e){w.append(btn(none?'다시 신청하기':'권수 바꾸기','edit','',o.code));if(!none)w.append(btn('신청 취소','ask','',o.code))}
+  else if(e.mode==='ask'){c.append(el('p','이 신청을 모두 취소할까요?','ask'));w.append(btn(e.busy?'취소하는 중':'네, 취소할게요','cancel','no',o.code),btn('돌아가기','back','',o.code))}
+  else w.append(btn(e.busy?'저장하는 중':'바꾼 내용 저장','save','go',o.code),btn('그만두기','back','',o.code));
+  if(e&&e.err)c.append(el('p',e.err,'bad'));
+  if(e&&e.busy)w.querySelectorAll('button').forEach(b=>b.disabled=true);
+  c.append(w);return c;
 }
 const find=list=>gas?run('findOrders',list):post({action:'find',list}).then(r=>r.orders);
-const show=()=>$('orders').replaceChildren(...saved.length?saved.map(o=>card(o,1)):[el('p','이 휴대폰에서 신청한 내역이 없습니다.')],...saved.length?[el('p','바꾸거나 취소하시려면 담당자에게 말씀해 주세요.')]:[]);
+const show=()=>$('orders').replaceChildren(...saved.length?saved.map(o=>card(o,1)):[el('p','이 휴대폰에서 신청한 내역이 없습니다.')],...saved.length?[el('p',shut?'신청이 마감되어 바꾸실 수 없습니다. 담당자에게 문의해 주세요.':'12월 26일(토)까지 권수를 바꾸거나 취소할 수 있습니다.')]:[]);
 function openMine(){
-  show();$('findErr').hidden=true;$('mine').showModal();
+  edit=null;show();$('findErr').hidden=true;$('mine').showModal();
   if(live&&saved.length)find(saved.map(o=>({name:o.name,code:o.code}))).then(a=>{saved=saved.map((o,i)=>a[i]||{...o,gone:1});keep();show()}).catch(()=>{});
 }
+const change=o=>!live?Promise.resolve({...saved.find(x=>x.code===o.code),qty:o.qty}):gas?run('changeOrder',o):post({action:'change',...o}).then(r=>r.order);
+$('orders').onclick=x=>{
+  const b=x.target.closest('[data-act]');if(!b)return;
+  const {act,code}=b.dataset,o=saved.find(v=>v.code===code);
+  if(act==='edit')edit={code,qty:[...o.qty],mode:'qty'};
+  if(act==='ask')edit={code,qty:[0,0,0,0],mode:'ask'};
+  if(act==='back')edit=null;
+  if(act==='inc'||act==='dec'){const i=+b.dataset.i;edit.qty[i]=Math.min(99,Math.max(0,edit.qty[i]+(act==='inc'?1:-1)));edit.err=''}
+  if(act==='save'&&!edit.qty.some(Boolean)){edit=o.qty.some(Boolean)?{code,qty:[0,0,0,0],mode:'ask'}:{...edit,err:'책을 한 권 이상 담아 주세요.'}}
+  else if(act==='save'||act==='cancel'){
+    const e=edit;e.busy=1;e.err='';
+    change({name:o.name,code,qty:e.qty}).then(n=>{saved=saved.map(v=>v.code===code?n:v);keep();edit=null},z=>{e.busy=0;e.err=gas||z.known?z.message:'인터넷 연결을 확인하고 다시 눌러 주세요.'}).then(show);
+  }
+  show();
+  if(b.dataset.i)$('orders').querySelector(`[data-act="${act}"][data-i="${b.dataset.i}"]:not(:disabled)`)?.focus({preventScroll:true});
+};
 $('mineB').onclick=$('seeMine').onclick=openMine;$('mineX').onclick=()=>$('mine').close();
 $('findF').onsubmit=e=>{
   e.preventDefault();const name=$('fName').value.trim(),code=$('fCode').value.trim(),say=t=>{$('findErr').textContent=t;$('findErr').hidden=!t};
@@ -262,7 +296,7 @@ $('send').onclick=()=>{
   const name=$('name').value.trim(),etc=$('etc').value.trim();
   const stop=(t,el)=>{fail(t);el.scrollIntoView({block:'center'});el.focus&&el.focus({preventScroll:true})};
   if(!name)return stop('이름을 적어 주세요.',$('name'));
-  if(!kids.size)return stop('자녀 분류를 골라 주세요.',$('kids'));
+  if(!kids.size)return stop('자녀 소속 부서를 골라 주세요.',$('kids'));
   if(kids.has('기타')&&!etc)return stop('기타 내용을 적어 주세요.',$('etc'));
   if(!total())return stop('책을 한 권 이상 담아 주세요.',$('books'));
   fail('');
@@ -278,8 +312,8 @@ $('again').onclick=()=>{
   $('name').value=$('etc').value='';$('etc').hidden=true;
   $('done').hidden=true;$('form').hidden=$('bar').hidden=false;scrollTo(0,0);
 };
-const closed=()=>{$('form').hidden=$('bar').hidden=true;$('done').hidden=false;$('doneB').hidden=true;$('doneT').textContent='신청이 마감되었습니다';$('doneP').textContent='관심 가져 주셔서 감사합니다.'};
-if(API&&!gas)fetch(API+'?status=1').then(r=>r.json()).then(r=>{if(r.open===false)closed()}).catch(()=>{});
+const closed=()=>{shut=true;if(!$('done').hidden)return;$('form').hidden=$('bar').hidden=true;$('done').hidden=false;$('doneB').hidden=true;$('doneT').textContent='신청이 마감되었습니다';$('doneP').textContent='신청하신 내용은 위쪽의 내 신청 확인에서 보실 수 있습니다.'};
+if(live)(gas?run('getStatus'):fetch(API+'?status=1').then(r=>r.json())).then(r=>{if(r.open===false)closed()}).catch(()=>{});
 }
 </script>
 </body>
