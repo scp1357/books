@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>가정예배&amp;가정신앙양육 도서 추가 신청</title>
+<meta name="description" content="추가 신청을 받습니다. 원하시는 책과 권수를 골라 주세요. 12월 27일(주일)까지">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="하늘영광교회">
+<meta property="og:title" content="가정예배&amp;가정신앙양육 도서 추가 신청">
+<meta property="og:description" content="추가 신청을 받습니다. 원하시는 책과 권수를 골라 주세요. 12월 27일(주일)까지">
+<meta property="og:url" content="https://scp1357.github.io/books/extra.html">
+<meta property="og:image" content="https://lh3.googleusercontent.com/d/1bO5sv9XkoWEU2HPK4BNZB4_9mHr69lC7">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.png">
+</head><body style="margin:0;background:#1d3a30;color:#fff;font:18px sans-serif;text-align:center">
+<p style="padding:40vh 20px 0">불러오는 중입니다</p>
+<script>
+/* 추가 신청 화면: index.html을 불러와 추가 신청용으로 바꿔 보여 줍니다. 안 되면 구글 앱으로 이동합니다. */
+(function(){
+var G="https://script.google.com/macros/s/AKfycby7zqnkzdHwkL5nw7AFpw3AhQfx8S0CGA9sPbxdpSaJPNY2tgcwOysZYhWreKOEpAkjog/exec?extra=1";
+var P=[["<title>가정예배&amp;가정신앙양육 도서 구입 안내</title>", "<title>가정예배&amp;가정신앙양육 도서 추가 신청</title>"], ["<h1>가정예배&amp;가정신앙양육<br>도서 구입 안내</h1>", "<h1>가정예배&amp;가정신앙양육<br>도서 추가 신청</h1>"], ["<p>오늘 오후예배 후 안내 된 도서 구입 안내입니다.</p>", "<p>신청 기간 안에 신청하지 못하신 학부모님들을 위해 추가 신청을 받습니다.</p>"], ["링크를 통해 신청해", "아래에서 신청해"], ["<p class=\"due\">신청은 <b>12월 26일(토)까지</b>", "<p class=\"due\">추가 신청은 <b>12월 27일(주일)까지</b>"], ["let shut=false,edit=null;", "let shut=false,edit=null;const EXTRA=true;"], ["el('p',[o.kids.join(', '),", "el('p',[mine&&(o.extra?'추가 신청':'기존 신청'),o.kids.join(', '),"], ["  if(!mine||shut)return c;", "  if(mine&&!o.extra){c.append(el('p','기존 신청은 마감되어 확인만 할 수 있습니다.'));return c}\n  if(!mine||shut)return c;"], ["shut?'신청이 마감되어", "shut?'추가 신청이 마감되어"], [":'12월 26일(토)까지 권수를", ":'추가 신청은 12월 27일(주일)까지 권수를"], ["code:r.code,at:", "code:r.code,extra:true,at:"], ["run('submitOrder',o):post(o)", "run('submitExtra',o):post({...o,action:'extra'})"], ["textContent='신청이 마감되었습니다'", "textContent='추가 신청이 마감되었습니다'"], ["run('getStatus'):fetch(API+'?status=1')", "run('getExtraStatus'):fetch(API+'?status=extra')"]];
+fetch('index.html?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+for(var i=0;i<P.length;i++){var s=t.split(P[i][0]);if(s.length!==2)throw 0;t=s.join(P[i][1])}
+document.open();document.write(t);document.close();
+}).catch(function(){location.replace(G)});
+})();
+</script>
+</body></html>
